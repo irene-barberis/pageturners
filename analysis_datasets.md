@@ -122,7 +122,7 @@ There are no missing values in this dataset.
 | Variable | Description |
 |---|---|
 | `user_id` | Identifier of the user |
-| `book_id` | Identifier of the work marked as "to read", corresponding to `work_id` in `books.csv` |
+| `book_id` | Identifier of the work marked as "to read", corresponding to `book_id` in `books.csv` |
 
 Both variables are stored as integers (`int64`).
 There are no missing values in this dataset.
@@ -143,6 +143,7 @@ The relationship between `books.csv` and `ratings.csv` is checked using the `boo
 - All book IDs in `ratings.csv` are present in `books.csv`.
 
 The check returns `True`, confirming that all rating records can be associated with a book in the books dataset using `book_id`.
+
 This is a one-to-many relationship: each book can have multiple ratings from different users, while each rating record refers to one book.
 
 
@@ -176,7 +177,8 @@ The relationship between `book_tags.csv` and `tags.csv` is checked using the `ta
 - All tag IDs in `book_tags.csv` are present in `tags.csv`.
 
 The check returns `True`, confirming that all tag records can be associated with their corresponding tag names using `tag_id`.
-This allows us to identify the tags assigned to each book and potentially use them to investigate differences in average ratings across genres.
+This make it possible to identify the tags assigned to each book.
+
 
 ## 3. Duplicate records analysis
 
@@ -184,15 +186,12 @@ This allows us to identify the tags assigned to each book and potentially use th
 No fully duplicated rows or duplicated `book_id` values are found.
 Each book has a unique identifier.
 
-
 ### 3.2 Ratings
 No fully duplicated rows or duplicated combinations of `user_id` and `book_id` are found.
 Each user-book combination appears at most once.
 
-
 ### 3.3 To-read
 No fully duplicated rows or duplicated combinations of `user_id` and `book_id` are found.
-
 
 ### 3.4 Book tags
 The initial analysis identifies:
@@ -202,7 +201,6 @@ The initial analysis identifies:
 The 6 fully duplicated rows are removed using `drop_duplicates()`.
 The remaining 2 duplicated combinations have conflicting `count` values and are retained because the correct values cannot be determined.
 The cleaned dataset contains 999,906 rows.
-
 
 ### 3.5 Tags
 No fully duplicated rows, duplicated `tag_id` values or duplicated `tag_name` values are found.
@@ -217,20 +215,16 @@ Each tag has a unique identifier and name.
 - The original `books` DataFrame is preserved for analyses not involving publication year.
 - Missing ISBNs, original titles, and language codes are retained because they are not essential to the main research questions.
 
-
 ### 4.2 Publication year validation
 - Publication years range from **-1750 to 2017**.
 - **125 books** have publication years earlier than 1800.
 - These records are retained because they largely correspond to historical and classical works.
-- Publication years for ancient works may be approximate.
-
 
 ### 4.3 Rating and popularity validation
 - `average_rating` ranges from **2.47 to 4.82**, with no values outside the valid 1–5 interval.
 - `ratings_count` ranges from **2,716 to 4,780,653**, with no zero or negative values.
 - No negative values are found in `ratings_1`, `ratings_2`, `ratings_3`, `ratings_4`, or `ratings_5`.
 - No corrections are required for these variables.
-
 
 ### 4.4 Negative tag counts
 - **6 records** in `book_tags` contain `count = -1`.
@@ -240,14 +234,12 @@ Each tag has a unique identifier and name.
 - After removing **6 exact duplicates** and **6 negative-count records**, `book_tags_clean` contains **999,900 rows**.
 - Two book-tag pairs with conflicting positive counts are retained because the correct values cannot be determined.
 
-
 ### 4.5 Rating count consistency
 - The sum of `ratings_1` through `ratings_5` is calculated for each book and stored in `total_star_ratings`.
 - This sum differs from `ratings_count` for **9,986 books**.
 - However, it matches `work_ratings_count` for **all 10,000 books**.
 - This confirms that the star-rating distributions correspond to **work-level ratings** rather than edition-level ratings.
 - No corrections are required.
-
 
 ### 4.6 Final cleaning decisions
 - Original datasets are preserved whenever possible.
@@ -264,11 +256,11 @@ Since tag information is not used in the four final research questions, these cl
 **Conclusion:** The script checks the datasets for missing values, duplicates, invalid numerical values, and rating-count consistency. These checks support the subsequent exploratory and statistical analyses.
 
 ## RQ1 — Popularity & ratings
-**Research question:** Is there a relationship between the number of ratings a book receives and its average rating?
+**Research question:** is there a relationship between the number of ratings a book receives and its average rating?
 
 ### Data and methods
 The analysis uses two variables from `books.csv`:
-- `work_ratings_count`: the total number of ratings received by each book, used as a measure of popularity.
+- `work_ratings_count`: the total number of ratings across all editions of a work, used as a measure of popularity.
 - `average_rating`: the average rating of each book, used as a measure of appreciation.
 
 The analysis includes:
@@ -301,7 +293,7 @@ Both Pearson and Spearman correlations indicate a negligible association between
 Therefore, books receiving more ratings do not necessarily achieve higher average ratings.
 
 ## RQ2 — Rating distributions
-**Research question:** How do readers' rating distributions differ across books?
+**Research question:** how are ratings distributed across the five rating levels and how do these distributions differ between books?
 
 ### Data preparation and validation
 The analysis uses five variables from `books.csv`:
@@ -329,6 +321,7 @@ For each book, the percentage of ratings for each star value (1 to 5) is calcula
 
 **2. Overall rating distribution**
 The overall distribution is calculated by summing the rating counts for each star value across all books.
+
 Each sum is then divided by the total number of ratings in the dataset and multiplied by 100.
 This approach calculates the overall distribution using all ratings rather than averaging the percentages of individual books.
 
@@ -375,7 +368,8 @@ Positive evaluations dominate the dataset, with **73.31% of ratings receiving 4 
 However, rating distributions can vary across books, demonstrating that average ratings alone do not fully describe readers' evaluations.
 
 
-## RQ3 — Do more active readers rate books differently?
+## RQ3 — Reader behavior
+**Research question:** do more active readers rate books differently?
 
 ### Objective
 This analysis investigates whether users who rate more books tend to assign higher or lower average ratings.
@@ -389,7 +383,12 @@ Ratings are grouped by `user_id` to calculate two metrics for each user:
 - **Average rating:** mean rating assigned by the user.
 
 Descriptive statistics are calculated for both variables. Pearson and Spearman correlations are then used to examine the relationship between rating activity and average rating.
+
 Users are also divided into four activity groups using `pd.qcut()`: Low, Medium-low, Medium-high, and High.
+The groups are defined using quartiles to obtain approximately equal numbers of users.
+
+For each group, the number of users and the mean of individual users' average ratings are calculated. This approach gives equal weight to each user, regardless of the number of ratings assigned.
+
 For each group, the number of users and the mean of individual users' average ratings are calculated.
 
 ### Results
@@ -412,12 +411,14 @@ Average ratings decrease slightly as user activity increases. The difference bet
 
 ### Visualizations
 
-**1. User Rating Activity vs Average Rating**
+**1. User rating activity vs Average rating**
 ![User rating activity vs average rating](figures/reader_activity_vs_rating.png)
+
 The scatterplot shows no strong relationship between the number of ratings per user and their average rating. Users with similar activity levels can have substantially different average ratings.
 
 **2. Average rating by user activity group**
 ![Average rating by user activity group](figures/average_rating_by_activity_group.png)
+
 The line chart highlights a gradual decrease in average ratings across activity groups. However, the overall difference is small, and the restricted y-axis range makes the trend more visually noticeable.
 
 ### Interactive Streamlit dashboard
@@ -429,8 +430,10 @@ The dashboard displays:
 - A summary table comparing the four user activity groups.
 - A line chart showing average ratings across activity groups.
 
-The activity group summary is exported from the main analysis pipeline `scripts/run_analysis.py` to `data/reader_activity_summary.csv` and loaded into the dashboard using `pd.read_csv()`
-The summary table is displayed using `st.dataframe()`, allowing users to examine the group-level statistics before viewing their graphical representation.
+The activity group summary is exported from the main analysis pipeline `scripts/run_analysis.py` to `data/reader_activity_summary.csv` and loaded into the dashboard using `pd.read_csv()`.
+
+The summary table is displayed using `st.table()`, presenting the group-level statistics before viewing their graphical representation.
+
 The dashboard also includes a note explaining that the restricted y-axis range in the activity group chart visually emphasizes relatively small differences.
 The results indicate a very weak negative association between user rating activity and average rating.
 
@@ -439,32 +442,38 @@ The results indicate a very weak negative association between user rating activi
 - Rating activity alone does not strongly explain differences in users' rating behavior.
 - These findings complement RQ2 by showing that, although ratings are generally positive, individual users differ in how they evaluate books.
 
-**Limitations:** Rating activity does not necessarily reflect the total number of books read. The analysis is descriptive, and the observed correlations do not imply causation.
+**Limitations:** rating activity does not necessarily reflect the total number of books read. The analysis is descriptive, and the observed correlations do not imply causation.
 
 
 ## RQ4 — Publication year
-**Research question:** Does a book's original publication year influence its average rating?
+**Research question:** is there a relationship between a book's publication year and its average rating?
 
 ### Data preparation
 The analysis uses two variables from `books.csv`:
 - `original_publication_year`: the year in which the book was originally published.
 - `average_rating`: the average Goodreads rating of the book.
+
 The original dataset contains **10,000 books**, of which **21 have missing publication years**.
 After excluding these observations, **9,979 books** remain available for analysis.
+
 All available publication years are included in the correlation analysis, while different time ranges are selected for the visualizations to improve readability.
 
 ### Statistical analysis
 The analysis calculates two correlation coefficients:
 - **Pearson correlation: 0.016**
 - **Spearman correlation: -0.027**
+
 Both coefficients are close to zero, indicating a negligible overall linear and monotonic association between publication year and average rating.
 
 ### Visualizations
 
 #### 1. Publication year vs average rating
 ![Publication year vs average rating](figures/publication_year_vs_rating.png)
+
 A scatter plot illustrates the relationship between original publication year and average rating.
+
 Each point represents a book. The visualization includes only books published from the year 1000 onward to improve readability.
+
 The scatter plot does not reveal a clear increasing or decreasing trend.
 
 #### 2. Average rating by decade
@@ -474,14 +483,19 @@ Books published from 1800 onward are grouped by decade.
 For each decade, the analysis calculates:
 - The mean of the books' average ratings.
 - The number of books included in that decade.
+
 The bubble chart displays the average rating for each decade, with bubble size representing the number of books.
+
 Average ratings remain relatively stable, generally around 4 stars. Earlier decades contain fewer books, so their averages should be interpreted with caution.
 
 #### 3. Average rating by publication year (1980-2017)
 ![Average rating by publication year](figures/average_rating_by_year.png)
+
 A line chart illustrates the average rating for each publication year between 1980 and 2017.
 For each year, the analysis calculates the mean of the books' average ratings and the number of books.
+
 The year 2017 contains only 11 books. Therefore, its average rating should be interpreted with caution due to the limited number of observations.
+
 Some fluctuations are visible, but no consistent increasing or decreasing trend emerges.
 
 ### Interactive Streamlit dashboard
@@ -494,8 +508,13 @@ Users can:
 - View the number of books included in each period.
 
 For each selected year or decade, the dashboard calculates the mean of the books' average ratings and the number of books.
+
 Pearson and Spearman correlations are dynamically calculated using the books within the selected publication period.
+
+Correlations are calculated at the individual book level. Therefore, changing the grouping does not affect the correlation coefficients.
+
 These coefficients update when the user changes the interval, allowing the relationship between publication year and average rating to be explored across different time ranges.
+
 The overall correlations reported in the statistical analysis section refer to all books with available publication years.
 
 ### Key findings
@@ -506,8 +525,10 @@ The overall correlations reported in the statistical analysis section refer to a
 
 ### Limitations
 The Goodbooks-10k dataset is not representative of all published books.
+
 Furthermore, the analysis uses book-level average ratings rather than individual reader ratings. Each book contributes equally to the yearly and decadal averages, regardless of how many ratings it receives.
 
 ### Conclusion
 The analysis does not reveal a strong overall association between a book's original publication year and its average Goodreads rating.
+
 Older books are not systematically rated higher or lower than more recently published books in this dataset.
