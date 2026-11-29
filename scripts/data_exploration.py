@@ -64,67 +64,54 @@ for name, df in datasets.items():
 
 # Checking dataset relationships (ratings and books)
 
-# count the number of unique book IDs in the ratings dataset
 print("Unique book IDs in ratings:")
 print(ratings["book_id"].nunique())
 
-# count the number of unique book IDs in the books dataset
 print("Unique book IDs in books:")
 print(books["book_id"].nunique())
 
-# check if all book IDs in ratings are also present in books
 print("Are all ratings book IDs present in books book IDs?")
 print(ratings["book_id"].isin(books["book_id"]).all())
 
 
 # Checking dataset relationships (to_read and books)
 
-# count the number of unique book IDs in the to_read dataset
 print("Unique book IDs in to_read:")
 print(to_read["book_id"].nunique())
 
-# check if all book IDs in to_read are also present in books
 print("Are all to_read book IDs present in books?")
 print(to_read["book_id"].isin(books["book_id"]).all())
 
 
 # Checking dataset relationships (book_tags and books)
 
-# count the number of unique book IDs in the book_tags dataset
 print("Unique book IDs in book_tags:")
 print(book_tags["goodreads_book_id"].nunique())
 
-# check if all book IDs in book_tags are also present in books
 print("Are all book_tags book IDs present in books?")
 print(book_tags["goodreads_book_id"].isin(books["goodreads_book_id"]).all())
 
 
 # Checking dataset relationships (book_tags and tags)
 
-# count the number of unique tag IDs in the book_tags dataset
 print("Unique tag IDs in book_tags:")
 print(book_tags["tag_id"].nunique())
 
-# count the number of unique tag IDs in the tags dataset
 print("Unique tag IDs in tags:")
 print(tags["tag_id"].nunique())
 
-# check if all tag IDs in book_tags are also present in tags
 print("Are all book_tags tag IDs present in tags?")
 print(book_tags["tag_id"].isin(tags["tag_id"]).all())
 
 
 # Checking duplicate records
 
-# Count fully duplicated rows in the books dataset
 print("Duplicate rows in books:")
 print(books.duplicated().sum())
 
-# check whether book_id contains duplicates values
 print("Duplicate rows in books_id:")
 print(books["book_id"].duplicated().sum())
 
-# Check for fully duplicated rows in the ratings dataset
 print("Duplicate rows in ratings:")
 print(ratings.duplicated().sum())
 
@@ -132,7 +119,6 @@ print(ratings.duplicated().sum())
 print("Duplicate user-book combinations in ratings:")
 print(ratings.duplicated(subset=["user_id", "book_id"]).sum())
 
-# Check for fully duplicated rows in the to_read dataset
 print("Duplicate rows in to_read:")
 print(to_read.duplicated().sum())
 
@@ -140,7 +126,6 @@ print(to_read.duplicated().sum())
 print("Duplicate user-book combinations in to_read:")
 print(to_read.duplicated(subset=["user_id", "book_id"]).sum())
 
-# Check for fully duplicated rows in the book_tags dataset
 print("Duplicate rows in book_tags:")
 print(book_tags.duplicated().sum())
 
@@ -160,7 +145,6 @@ print(duplicate_tags.sort_values(["goodreads_book_id", "tag_id"]))
 # Initial data cleaning
 
 # Remove fully duplicated rows from book_tags
-# Store the cleaned data in a new DataFrame
 book_tags_clean = book_tags.drop_duplicates()
 
 # Some book-tag combinations remain duplicated because
@@ -180,37 +164,28 @@ remaining_duplicates = book_tags_clean[
 print(remaining_duplicates.sort_values(["goodreads_book_id", "tag_id"]))
 
 
-# Check for fully duplicated rows in the tags dataset
 print("Duplicate rows in tags:")
 print(tags.duplicated().sum())
 
-# Check whether tag_id contains duplicate values
 print("Duplicate tag IDs:")
 print(tags["tag_id"].duplicated().sum())
 
-# Check whether tag names are repeated
-# Different tag IDs may have the same tag name
 print("Duplicate tag names:")
 print(tags["tag_name"].duplicated().sum())
 
 
-# Handling missing values in books
+# Missing values in books
 
 # Select books with a missing publication year
 missing_year_books = books[books["original_publication_year"].isna()]
 
-# Count books with a missing publication year
 print("Books with missing publication year:")
 print(len(missing_year_books))
 
-
-# Keep only books with a known publication year
 books_with_year = books.dropna(subset=["original_publication_year"])
 
-# Check the number of remaining books
 print("Books with publication year:", len(books_with_year))
 
-# Check the number of excluded books
 print("Excluded books:", len(books) - len(books_with_year))
 
 
@@ -221,14 +196,12 @@ print(books_with_year["original_publication_year"].min())
 print("Maximum publication year:")
 print(books_with_year["original_publication_year"].max())
 
-# Display descriptive statistics for publication years
 print("Publication year statistics:")
 print(books_with_year["original_publication_year"].describe())
 
 # Identify books published before 1800
 old_books = books_with_year[books_with_year["original_publication_year"] < 1800]
 
-# Count books published before 1800
 print("Books published before 1800:")
 print(len(old_books))
 
@@ -242,7 +215,6 @@ print(
 
 # Checking rating values
 
-# Check the minimum and maximum average rating
 print("Minimum average rating:")
 print(books["average_rating"].min())
 
@@ -258,7 +230,6 @@ print(len(invalid_ratings))
 
 # Checking ratings count
 
-# Check the minimum and maximum number of ratings
 print("Minimum ratings count:")
 print(books["ratings_count"].min())
 
@@ -274,7 +245,6 @@ print(len(invalid_ratings_count))
 
 # Checking anomalous tag counts
 
-# Check the minimum and maximum tag count
 print("Minimum tag count:")
 print(book_tags_clean["count"].min())
 
@@ -290,7 +260,6 @@ print(len(negative_tag_counts))
 
 # Display the six records with negative tag counts
 print(negative_tag_counts.to_string(index=False))
-
 
 # Identify the names of tags with negative counts
 negative_tags_details = negative_tag_counts.merge(tags, on="tag_id", how="left")
@@ -315,11 +284,9 @@ print((book_tags_clean["count"] < 0).sum())
 # Select the columns containing the number of ratings by star
 rating_columns = ["ratings_1", "ratings_2", "ratings_3", "ratings_4", "ratings_5"]
 
-# Check the minimum value in each rating column
 print("Minimum values by rating category:")
 print(books[rating_columns].min())
 
-# Count negative values in each rating column
 print("Negative values by rating category:")
 print((books[rating_columns] < 0).sum())
 
@@ -334,7 +301,6 @@ books["total_star_ratings"] = books[
 # Select books where the two rating totals are different
 inconsistent_ratings = books[books["total_star_ratings"] != books["work_ratings_count"]]
 
-# Count books with inconsistent rating totals
 print("Books with inconsistent rating counts:")
 print(len(inconsistent_ratings))
 
